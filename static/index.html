@@ -271,8 +271,45 @@
       t.style.display = "block";
     }
 
-    function getCaption() {
+    function getLinkedInCaption() {
       return `I am Irrational.\nI'm going to WHY Behaviour Conference 2027. Friday, 5 February 2027, Powai, Mumbai.\n\nLink: ${EVENT_URL}\n\n(your avatar is waiting for you in your downloads file, add it here and share it)`;
+    }
+
+    function getWhatsAppCaption() {
+      return `I am irrational. I'm going to WHY Behaviour Conference 2027. Friday, 5 February 2027, Powai, Mumbai.\n\nJoin me, use code: DOST for 50% off\n\n${EVENT_URL}`;
+    }
+
+    function isMobileDevice() {
+      return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    }
+
+    function canvasToFile() {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          resolve(
+            new File([blob], `why-behaviour-2027-${currentOption}.png`, {
+              type: "image/png",
+            })
+          );
+        }, "image/png");
+      });
+    }
+
+    async function tryNativeMobileShare(caption) {
+      if (!isMobileDevice() || !navigator.share || !navigator.canShare) return false;
+      try {
+        const file = await canvasToFile();
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            text: caption,
+          });
+          return true;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return true; // User closed share sheet
+      }
+      return false;
     }
 
     function wrapLines(text, maxWidth, font) {
@@ -571,38 +608,46 @@
 
     document.getElementById("downloadBtn").addEventListener("click", downloadCurrentCard);
 
-    // LinkedIn: Downloads PNG + auto-fills message inside LinkedIn composer
+    // LinkedIn: Native image+text share sheet on mobile; auto-filled post + PNG download on desktop
     document.getElementById("btnLi").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
+      const caption = getLinkedInCaption();
       try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      showToast("Your avatar is in your Downloads folder and your LinkedIn post text is pre-filled — just attach the image and post!");
+      if (await tryNativeMobileShare(caption)) return;
+
+      downloadCurrentCard();
+      showToast("Your avatar is in Downloads and your LinkedIn post text is pre-filled — close the link preview (×) and attach the PNG!");
       window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     });
 
-    // Instagram: Downloads PNG + copies message to clipboard + opens Instagram
+    // Instagram
     document.getElementById("btnIg").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
+      const caption = getLinkedInCaption();
       try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      if (await tryNativeMobileShare(caption)) return;
+
+      downloadCurrentCard();
       showToast("Avatar downloaded & message copied! Upload the PNG from Downloads on Instagram and paste your caption.");
       window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
     });
 
-    // Facebook: Downloads PNG + passes quote + copies message to clipboard
+    // Facebook
     document.getElementById("btnFb").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
+      const caption = getLinkedInCaption();
       try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      if (await tryNativeMobileShare(caption)) return;
+
+      downloadCurrentCard();
       showToast("Avatar downloaded & message copied! Attach the PNG from Downloads and share.");
       window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}&quote=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     });
 
-    // WhatsApp: Downloads PNG + auto-fills message inside WhatsApp
+    // WhatsApp: Separate DOST 50% off message + native image share on mobile
     document.getElementById("btnWa").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
+      const caption = getWhatsAppCaption();
       try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      if (await tryNativeMobileShare(caption)) return;
+
+      downloadCurrentCard();
       showToast("Avatar downloaded & WhatsApp message pre-filled — attach the PNG from Downloads and send!");
       window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     });
