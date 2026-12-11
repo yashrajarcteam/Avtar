@@ -22,9 +22,17 @@ EVENT_REGISTER_URL = os.getenv(
     "https://www.whybehaviourlab.com/why-behaviour-conference-2027",
 )
 
-# Cheapest & fastest tier (~$0.0047/image). Flip QUALITY to "medium" (~$0.01) if "WHY" text or eyes need extra sharpness.
+# Cheapest & fastest tier (~$0.0047/image). Change QUALITY to "medium" if you want sharper "WHY" text or eyes.
 MODEL_ID = "gpt-image-2.5-flare"
 QUALITY = "low"
+
+# Switch MOOD to "irrational" if you want the tilted-head, raised-brow smirk variant instead of calm.
+MOOD = "calm"
+
+MOOD_LINES = {
+    "calm": "Mood & Head: calm neutral posture, head level and straight, eyes looking directly at the viewer.",
+    "irrational": "Mood & Head: slight head tilt, one eyebrow raised, subtle asymmetric smirk, eyes glancing slightly off-camera.",
+}
 
 if not OPENAI_API_KEY or OPENAI_API_KEY == "paste_your_openai_key_here":
     raise RuntimeError("Missing OPENAI_API_KEY in .env")
@@ -37,20 +45,24 @@ AVATAR_RAM_CACHE: OrderedDict[str, str] = OrderedDict()
 MAX_CACHE_ITEMS = 40
 
 AVATAR_PROMPT = (
-    "The person in the attached photo, redrawn as a flat vector illustration with clean bold outlines "
-    "and soft flat shading:\n"
-    "Framing: waist-up, centered in portrait orientation, body cropped cleanly by the bottom edge.\n"
-    "Pose: body angled slightly inward, three-quarter view. Right hand raised to chest height, "
-    "fingers gripping the bottom edge of a navy badge on a coral lanyard, presenting the badge toward the viewer.\n"
-    "Head: level and straight, face nearly frontal, chin neutral. Eyes on the viewer.\n"
-    "Eyes: keep the exact eye colour and shape from the attached photo. Never change them.\n"
-    "Smile: always match the attached photo's own natural smile - slight or gentle, closed lips unless "
-    "the photo shows teeth. No forced grin.\n"
-    "Features: match the attached photo's face exactly.\n"
-    "Clothing: exactly as seen in the photo.\n"
-    'Badge: navy with a bold off-white "WHY" wordmark.\n'
-    "Style: no circle, no frame, no gradients, no photorealism.\n"
-    "Background: completely transparent background, no banner text or extra graphics."
+    "Redraw the single person in the attached photo as a flat vector illustration.\n"
+    "THE THREE FIDELITY LAWS (never break these):\n"
+    "- EYES: keep the exact eye colour and shape from the attached photo. Never stylize or change them.\n"
+    "- SMILE: always match the photo's own natural smile. Never force a grin.\n"
+    "- CLOTHING: draw the exact clothing the person is actually wearing in the photo.\n"
+    "- FACE & IDENTITY: preserve the person's exact face, skin tone, hairstyle, facial hair, and glasses (if worn).\n"
+    "STYLE LOCK:\n"
+    "- Flat vector illustration with clean bold outlines (#1B2A4A navy) and soft flat shading.\n"
+    "- Use the brand palette for outlines, badge, lanyard, and accents: navy #1B2A4A, coral #E8663C, off-white #FAF3E6 "
+    "(while keeping natural skin tone, hair, exact eye colour, and actual clothing faithful to the photo).\n"
+    "- No circle, no frame around the person, no gradients, no photorealism.\n"
+    '- Badge: navy (#1B2A4A) badge with a bold off-white (#FAF3E6) "WHY" wordmark, hanging on a coral (#E8663C) lanyard.\n'
+    "POSE STANDARD:\n"
+    "- Waist-up framing, centered in portrait orientation, body cropped cleanly by the bottom edge.\n"
+    "- Body angled slightly inward in a three-quarter view; one hand raised to chest height, fingers gripping the bottom edge "
+    "of the navy WHY badge, presenting it toward the camera.\n"
+    f"- {MOOD_LINES[MOOD]}\n"
+    "BACKGROUND: completely transparent background, no banner text, no props, no extra graphics."
 )
 
 app = FastAPI(title="WHY Behaviour Conference 2027 — Avatar Widget")
