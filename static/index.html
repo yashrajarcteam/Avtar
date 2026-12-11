@@ -157,16 +157,41 @@
     .wa { background: #25D366; }
 
     .toast {
-      margin-top: 10px;
+      margin-top: 12px;
+      width: 100%;
       max-width: 440px;
       text-align: center;
       font-size: 13px;
+      line-height: 1.45;
       color: #1B2845;
       background: #FFFDF7;
       border: 1px solid #D9CEB0;
-      border-radius: 8px;
-      padding: 8px 12px;
+      border-radius: 10px;
+      padding: 10px 12px;
       display: none;
+    }
+    .toast-actions {
+      margin-top: 8px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toast-btn {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid #1B2845;
+      background: #1B2845;
+      color: #FFFFFF;
+    }
+    .toast-btn.secondary {
+      background: transparent;
+      color: #1B2845;
     }
   </style>
 </head>
@@ -256,6 +281,7 @@
 
     let currentOption = "waiter";
     let avatarImage = null;
+    let cachedCardFile = null; // Pre-built synchronously for iOS/Android native share
 
     function getActiveQuote() {
       if (currentOption === "custom") {
@@ -263,12 +289,6 @@
         return val || "So is everyone.";
       }
       return PRESETS[currentOption];
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.style.display = "block";
     }
 
     function getLinkedInCaption() {
@@ -280,36 +300,132 @@
     }
 
     function isMobileDevice() {
-      return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      return (
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      );
     }
 
-    function canvasToFile() {
-      return new Promise((resolve) => {
-        canvas.toBlob((blob) => {
-          resolve(
-            new File([blob], `why-behaviour-2027-${currentOption}.png`, {
-              type: "image/png",
-            })
-          );
-        }, "image/png");
-      });
-    }
-
-    async function tryNativeMobileShare(caption) {
-      if (!isMobileDevice() || !navigator.share || !navigator.canShare) return false;
-      try {
-        const file = await canvasToFile();
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            text: caption,
-          });
-          return true;
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return true; // User closed share sheet
+    function copyCaptionNonBlocking(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
       }
-      return false;
+    }
+
+    function showToast(msg, actionLabel = "", actionUrl = "", copyText = "") {
+      const t = document.getElementById("toast");
+      t.innerHTML = "";
+      const p = document.createElement("div");
+      p.textContent = msg;
+      t.appendChild(p);
+
+      if (actionUrl || copyText) {
+        const actions = document.createElement("div");
+        actions.className = "toast-actions";
+
+        if (actionUrl) {
+          const a = document.createElement("a");
+          a.href = actionUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className = "toast-btn";
+          a.textContent = actionLabel;
+          actions.appendChild(a);
+        }
+
+        if (copyText) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "toast-btn secondary";
+          btn.textContent = "Copy Message";
+          btn.onclick = () => {
+            copyCaptionNonBlocking(copyText);
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy Message"), 1500);
+          };
+          actions.appendChild(btn);
+        }
+
+        t.appendChild(actions);
+      }
+
+      t.style.display = "block";
+    }
+
+    function refreshCachedCardFile() {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        cachedCardFile = new File(
+          [blob],
+          `why-behaviour-2027-${currentOption}-1080x1350.png`,
+          { type: "image/png" }
+        );
+      }, "image/png");
+    }
+
+    function downloadCurrentCard() {
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `why-behaviour-2027-${currentOption}-1080x1350.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function handleShare({ platformName, url, caption, desktopMsg }) {
+      // 1) Mobile (iPhone & Android): Call navigator.share SYNCHRONOUSLY as the first action (no await before it!)
+      if (
+        isMobileDevice() &&
+        navigator.share &&
+        navigator.canShare &&
+        cachedCardFile &&
+        navigator.canShare({ files: [cachedCardFile] })
+      ) {
+        navigator
+          .share({
+            files: [cachedCardFile],
+            text: caption,
+          })
+          .then(() => {
+            copyCaptionNonBlocking(caption);
+            showToast(
+              `Shared! If ${platformName} didn't keep the text, tap Copy Message below.`,
+              "",
+              "",
+              caption
+            );
+          })
+          .catch((err) => {
+            if (err && err.name === "AbortError") return; // User closed the share sheet
+            // Fallback if iframe or mobile browser rejected native share
+            downloadCurrentCard();
+            copyCaptionNonBlocking(caption);
+            showToast(
+              `Card saved to Downloads & message copied! Tap below to open ${platformName} and attach the image.`,
+              `Open ${platformName} →`,
+              url,
+              caption
+            );
+          });
+        return;
+      }
+
+      // 2) Desktop (Mac Safari/Chrome & Windows) or Mobile without Web Share API:
+      // Keep everything 100% SYNCHRONOUS (no await) so Mac & iOS Safari never block window.open!
+      copyCaptionNonBlocking(caption);
+      const popup = window.open(url, "_blank", "noopener,noreferrer");
+      downloadCurrentCard();
+
+      if (popup) {
+        showToast(desktopMsg, `Open ${platformName} Again`, url, caption);
+      } else {
+        showToast(
+          `Your browser blocked the automatic tab. Card downloaded & message copied — tap below to open ${platformName}.`,
+          `Open ${platformName} →`,
+          url,
+          caption
+        );
+      }
     }
 
     function wrapLines(text, maxWidth, font) {
@@ -347,7 +463,6 @@
       const xB = xLeft + width - 26;
       const midX = xLeft + width / 2;
 
-      // 1) The rational route
       ctx.fillStyle = "#1B2845";
       ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
@@ -367,7 +482,6 @@
       drawNode(xA, y1, "A");
       drawNode(xB, y1, "B");
 
-      // 2) The human route
       const y2Label = y1 + 56;
       ctx.fillStyle = "#E05A3A";
       ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -441,21 +555,17 @@
       const centerX = W / 2;
       const quote = getActiveQuote();
 
-      // Background
       ctx.fillStyle = "#FBF8F1";
       ctx.fillRect(0, 0, W, H);
 
-      // Top route diagram
       drawRouteDiagram(180, 52, 720);
 
-      // Bold headline
       ctx.fillStyle = "#1B2845";
       ctx.font = "800 84px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillText("I AM IRRATIONAL", centerX, 372);
 
-      // Selected or custom quote
       const quoteFont = quote.length > 75
         ? "700 32px -apple-system, BlinkMacSystemFont, sans-serif"
         : "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -470,7 +580,6 @@
         y += lineStep;
       }
 
-      // Bigger conference attendance line
       const attendingFont = "800 38px -apple-system, BlinkMacSystemFont, sans-serif";
       const attendingLines = wrapLines("I am attending WHY Behaviour Conference.", 940, attendingFont);
       ctx.font = attendingFont;
@@ -481,13 +590,11 @@
         y += 46;
       }
 
-      // Event date & pass line
       ctx.fillStyle = "#475569";
       ctx.font = "700 24px -apple-system, BlinkMacSystemFont, sans-serif";
       const dateY = y + 8;
       ctx.fillText("5 February 2027 · Mumbai · Get your pass and join me there!", centerX, dateY);
 
-      // Bottom centered waist-up avatar OR placeholder
       const avatarTop = Math.max(dateY + 34, 650);
       if (avatarImage) {
         const boxW = 820;
@@ -501,13 +608,9 @@
       } else {
         drawAvatarPlaceholder(avatarTop);
       }
-    }
 
-    function downloadCurrentCard() {
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `why-behaviour-2027-${currentOption}-1080x1350.png`;
-      a.click();
+      // Pre-build File object so mobile share triggers synchronously on tap
+      refreshCachedCardFile();
     }
 
     function resizeImage(file, maxDim = 512) {
@@ -608,48 +711,44 @@
 
     document.getElementById("downloadBtn").addEventListener("click", downloadCurrentCard);
 
-    // LinkedIn: Native image+text share sheet on mobile; auto-filled post + PNG download on desktop
-    document.getElementById("btnLi").addEventListener("click", async () => {
+    document.getElementById("btnLi").addEventListener("click", () => {
       const caption = getLinkedInCaption();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      if (await tryNativeMobileShare(caption)) return;
-
-      downloadCurrentCard();
-      showToast("Your avatar is in Downloads and your LinkedIn post text is pre-filled — close the link preview (×) and attach the PNG!");
-      window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
+      handleShare({
+        platformName: "LinkedIn",
+        url: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(caption)}`,
+        caption,
+        desktopMsg: "Your avatar is in Downloads and LinkedIn opened with your text pre-filled — close the link preview (×) and attach the PNG!",
+      });
     });
 
-    // Instagram
-    document.getElementById("btnIg").addEventListener("click", async () => {
+    document.getElementById("btnIg").addEventListener("click", () => {
       const caption = getLinkedInCaption();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      if (await tryNativeMobileShare(caption)) return;
-
-      downloadCurrentCard();
-      showToast("Avatar downloaded & message copied! Upload the PNG from Downloads on Instagram and paste your caption.");
-      window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+      handleShare({
+        platformName: "Instagram",
+        url: "https://www.instagram.com/",
+        caption,
+        desktopMsg: "Avatar downloaded & message copied! Upload the PNG from Downloads on Instagram and paste your caption.",
+      });
     });
 
-    // Facebook
-    document.getElementById("btnFb").addEventListener("click", async () => {
+    document.getElementById("btnFb").addEventListener("click", () => {
       const caption = getLinkedInCaption();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      if (await tryNativeMobileShare(caption)) return;
-
-      downloadCurrentCard();
-      showToast("Avatar downloaded & message copied! Attach the PNG from Downloads and share.");
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}&quote=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
+      handleShare({
+        platformName: "Facebook",
+        url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}&quote=${encodeURIComponent(caption)}`,
+        caption,
+        desktopMsg: "Avatar downloaded & message copied! Attach the PNG from Downloads and share on Facebook.",
+      });
     });
 
-    // WhatsApp: Separate DOST 50% off message + native image share on mobile
-    document.getElementById("btnWa").addEventListener("click", async () => {
+    document.getElementById("btnWa").addEventListener("click", () => {
       const caption = getWhatsAppCaption();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      if (await tryNativeMobileShare(caption)) return;
-
-      downloadCurrentCard();
-      showToast("Avatar downloaded & WhatsApp message pre-filled — attach the PNG from Downloads and send!");
-      window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
+      handleShare({
+        platformName: "WhatsApp",
+        url: `https://wa.me/?text=${encodeURIComponent(caption)}`,
+        caption,
+        desktopMsg: "Avatar downloaded & WhatsApp opened with your DOST 50% off message — attach the PNG from Downloads and send!",
+      });
     });
 
     renderCard();
