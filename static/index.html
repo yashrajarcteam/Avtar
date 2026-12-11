@@ -17,7 +17,7 @@
       max-width: 1180px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1fr 1.18fr;
+      grid-template-columns: 1.1fr 0.9fr;
       gap: 36px;
       align-items: start;
     }
@@ -87,8 +87,14 @@
     .status.error { color: #DC2626; }
 
     /* Right column */
-    .preview-col { display: flex; flex-direction: column; }
-    .dl-bar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .preview-col { display: flex; flex-direction: column; align-items: center; }
+    .dl-bar {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 6px;
+    }
     .dl-link {
       background: none;
       border: none;
@@ -102,6 +108,7 @@
     .dl-link:hover { opacity: 0.75; }
     .card-frame {
       width: 100%;
+      max-width: 440px;
       border-radius: 12px;
       overflow: hidden;
       border: 1.5px solid #E2D8BF;
@@ -145,6 +152,7 @@
 
     .toast {
       margin-top: 10px;
+      max-width: 440px;
       text-align: center;
       font-size: 13px;
       color: #1B2845;
@@ -171,7 +179,7 @@
 
         <label class="opt">
           <input type="radio" name="bias" value="dessert" />
-          <span>Took a second serving of dessert because I go to the gym.</span>
+          <span>I took a second serving of dessert because I go to the gym.</span>
         </label>
 
         <label class="opt">
@@ -204,14 +212,14 @@
       <div id="status" class="status"></div>
     </div>
 
-    <!-- Right Column: Live 1200x627 Preview Canvas + Download + Share -->
+    <!-- Right Column: Live 1080x1350 Preview Canvas + Download + Share -->
     <div class="preview-col">
       <div class="dl-bar">
         <button type="button" id="downloadBtn" class="dl-link">↙ download your avatar</button>
       </div>
 
       <div class="card-frame">
-        <canvas id="cardCanvas" width="1200" height="627"></canvas>
+        <canvas id="cardCanvas" width="1080" height="1350"></canvas>
       </div>
 
       <div class="share-row">
@@ -230,14 +238,13 @@
     const EVENT_URL = "__EVENT_REGISTER_URL__";
     const PRESETS = {
       waiter: 'I said "same to you" when the waiter said "enjoy your meal".',
-      dessert: "Took a second serving of dessert because I go to the gym.",
+      dessert: "I took a second serving of dessert because I go to the gym.",
       queue: "I picked a queue that looked shorter, watched it lose, and stayed in it anyway.",
     };
 
     const canvas = document.getElementById("cardCanvas");
     const ctx = canvas.getContext("2d");
     const customInput = document.getElementById("customText");
-    const customRadio = document.getElementById("customRadio");
     const charCount = document.getElementById("charCount");
 
     let currentOption = "waiter";
@@ -283,55 +290,55 @@
     function drawNode(cx, cy, letter) {
       ctx.fillStyle = "#1B2845";
       ctx.beginPath();
-      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(letter, cx, cy + 1);
     }
 
     function drawRouteDiagram(xLeft, yTop, width) {
-      const xA = xLeft + 24;
-      const xB = xLeft + width - 24;
+      const xA = xLeft + 26;
+      const xB = xLeft + width - 26;
       const midX = xLeft + width / 2;
 
       // 1) The rational route
       ctx.fillStyle = "#1B2845";
-      ctx.font = "700 23px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText("the rational route", midX, yTop + 18);
+      ctx.fillText("the rational route", midX, yTop + 22);
 
-      const y1 = yTop + 54;
+      const y1 = yTop + 66;
       ctx.save();
       ctx.strokeStyle = "#1B2845";
-      ctx.lineWidth = 4;
-      ctx.setLineDash([12, 10]);
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([14, 11]);
       ctx.beginPath();
-      ctx.moveTo(xA + 22, y1);
-      ctx.lineTo(xB - 22, y1);
+      ctx.moveTo(xA + 26, y1);
+      ctx.lineTo(xB - 26, y1);
       ctx.stroke();
       ctx.restore();
       drawNode(xA, y1, "A");
       drawNode(xB, y1, "B");
 
       // 2) The human route
-      const y2Label = y1 + 48;
+      const y2Label = y1 + 56;
       ctx.fillStyle = "#E05A3A";
-      ctx.font = "700 23px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillText("the human route", midX, y2Label);
 
-      const y2 = y2Label + 66;
-      const xStart = xA + 22;
-      const span = (xB - 22) - xStart;
+      const y2 = y2Label + 76;
+      const xStart = xA + 26;
+      const span = (xB - 26) - xStart;
 
       ctx.save();
       ctx.strokeStyle = "#E05A3A";
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 5.5;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -339,8 +346,8 @@
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const env = Math.sin(Math.PI * t);
-        const px = xStart + t * span + 64 * env * Math.sin(4 * Math.PI * t);
-        const py = y2 - 28 * env * (1 - Math.cos(4 * Math.PI * t));
+        const px = xStart + t * span + 74 * env * Math.sin(4 * Math.PI * t);
+        const py = y2 - 32 * env * (1 - Math.cos(4 * Math.PI * t));
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
@@ -350,100 +357,113 @@
       drawNode(xB, y2, "B");
     }
 
-    function drawAvatarPlaceholder() {
-      const cx = 955;
+    function drawAvatarPlaceholder(topY) {
+      const cx = 540;
+      const boxW = 580;
+      const boxH = 1350 - topY - 40;
+      const boxX = cx - boxW / 2;
+
       ctx.save();
       ctx.fillStyle = "#EFE6D0";
       ctx.strokeStyle = "#D4C6A3";
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
       ctx.beginPath();
-      ctx.roundRect(760, 48, 390, 531, 22);
+      ctx.roundRect(boxX, topY, boxW, boxH, 28);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
+      const iconY = topY + boxH * 0.36;
       ctx.fillStyle = "#D4C6A3";
       ctx.beginPath();
-      ctx.arc(cx, 235, 58, 0, Math.PI * 2);
+      ctx.arc(cx, iconY, 72, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.beginPath();
-      ctx.roundRect(cx - 88, 310, 176, 170, [70, 70, 20, 20]);
+      ctx.roundRect(cx - 110, iconY + 90, 220, 195, [85, 85, 24, 24]);
       ctx.fill();
 
       ctx.fillStyle = "#1B2845";
-      ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Your Avatar", cx, 526);
+      ctx.fillText("Your Avatar", cx, topY + boxH - 74);
       ctx.fillStyle = "#5B6478";
-      ctx.font = "500 17px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText("Upload a photo on the left", cx, 554);
+      ctx.font = "500 22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText("Upload a photo on the left", cx, topY + boxH - 38);
     }
 
     function renderCard() {
-      const W = 1200, H = 627;
+      const W = 1080, H = 1350;
+      const centerX = W / 2;
       const quote = getActiveQuote();
 
       // Background
       ctx.fillStyle = "#FBF8F1";
       ctx.fillRect(0, 0, W, H);
 
-      const colCenter = 385;
-
-      // Top diagram
-      drawRouteDiagram(105, 42, 560);
+      // Top route diagram
+      drawRouteDiagram(180, 52, 720);
 
       // Bold headline
       ctx.fillStyle = "#1B2845";
-      ctx.font = "800 62px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = "800 84px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText("I AM IRRATIONAL", colCenter, 326);
+      ctx.fillText("I AM IRRATIONAL", centerX, 372);
 
       // Selected or custom quote
       const quoteFont = quote.length > 75
-        ? "700 25px -apple-system, BlinkMacSystemFont, sans-serif"
-        : "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
-      const lineStep = quote.length > 75 ? 34 : 37;
-      const lines = wrapLines(quote, 610, quoteFont).slice(0, 3);
+        ? "700 32px -apple-system, BlinkMacSystemFont, sans-serif"
+        : "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
+      const lineStep = quote.length > 75 ? 42 : 46;
+      const quoteLines = wrapLines(quote, 900, quoteFont).slice(0, 3);
 
       ctx.font = quoteFont;
       ctx.fillStyle = "#1B2845";
-      let y = 378;
-      for (const line of lines) {
-        ctx.fillText(line, colCenter, y);
+      let y = 434;
+      for (const line of quoteLines) {
+        ctx.fillText(line, centerX, y);
         y += lineStep;
       }
 
-      // Conference attendance line
-      ctx.font = "700 24px -apple-system, BlinkMacSystemFont, sans-serif";
+      // Bigger conference attendance line
+      const attendingFont = "800 38px -apple-system, BlinkMacSystemFont, sans-serif";
+      const attendingLines = wrapLines("I am attending WHY Behaviour Conference.", 940, attendingFont);
+      ctx.font = attendingFont;
       ctx.fillStyle = "#E05A3A";
-      ctx.fillText("I am attending WHY Behaviour Conference.", colCenter, y + 12);
+      y += 18;
+      for (const line of attendingLines) {
+        ctx.fillText(line, centerX, y);
+        y += 46;
+      }
 
-      // Footer
+      // Event date & pass line
       ctx.fillStyle = "#475569";
-      ctx.font = "700 19px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText("5 February 2027 · Mumbai · Get your pass and join me there!", colCenter, H - 40);
+      ctx.font = "700 24px -apple-system, BlinkMacSystemFont, sans-serif";
+      const dateY = y + 8;
+      ctx.fillText("5 February 2027 · Mumbai · Get your pass and join me there!", centerX, dateY);
 
-      // Right side: Generated avatar OR placeholder
+      // Bottom centered waist-up avatar OR placeholder
+      const avatarTop = Math.max(dateY + 34, 650);
       if (avatarImage) {
-        const boxW = 450, boxH = 590;
+        const boxW = 820;
+        const boxH = H - avatarTop;
         const scale = Math.min(boxW / avatarImage.width, boxH / avatarImage.height);
         const drawW = avatarImage.width * scale;
         const drawH = avatarImage.height * scale;
-        const dx = 735 + (boxW - drawW) / 2;
+        const dx = (W - drawW) / 2;
         const dy = H - drawH;
         ctx.drawImage(avatarImage, dx, dy, drawW, drawH);
       } else {
-        drawAvatarPlaceholder();
+        drawAvatarPlaceholder(avatarTop);
       }
     }
 
     function downloadCurrentCard() {
       const a = document.createElement("a");
       a.href = canvas.toDataURL("image/png");
-      a.download = `why-behaviour-2027-${currentOption}.png`;
+      a.download = `why-behaviour-2027-${currentOption}-1080x1350.png`;
       a.click();
     }
 
@@ -548,14 +568,14 @@
     document.getElementById("btnLi").addEventListener("click", async () => {
       downloadCurrentCard();
       try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
-      showToast("1200 × 627 card downloaded & caption copied! Paste (Cmd/Ctrl+V) in LinkedIn and attach the PNG for a full-width post.");
+      showToast("1080 × 1350 card downloaded & caption copied! Paste (Cmd/Ctrl+V) in LinkedIn and attach the PNG for a full-width post.");
       window.open("https://www.linkedin.com/feed/?shareActive=true", "_blank", "noopener,noreferrer");
     });
 
     document.getElementById("btnIg").addEventListener("click", async () => {
       downloadCurrentCard();
       try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
-      showToast("Card downloaded & caption copied! Upload the PNG on Instagram and paste your caption.");
+      showToast("1080 × 1350 card downloaded & caption copied! Upload the PNG on Instagram and paste your caption.");
       window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
     });
 
