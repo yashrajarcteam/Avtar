@@ -70,6 +70,12 @@
       color: #1B2845;
       font-size: 13.5px;
     }
+    .photo-tip {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      color: #5B6478;
+      line-height: 1.45;
+    }
     .btn-gen {
       padding: 12px 22px;
       border: none;
@@ -209,6 +215,7 @@
         <input type="file" id="photoInput" accept="image/*" required />
         <button type="submit" id="submitBtn" class="btn-gen">Create My Avatar</button>
       </form>
+      <p class="photo-tip">Tip: Use a clear, well-lit, front-facing upper-body photo of one person (natural expression, no sunglasses or heavy filters).</p>
       <div id="status" class="status"></div>
     </div>
 
@@ -224,8 +231,8 @@
 
       <div class="share-row">
         <span class="share-label">Share it on</span>
-        <button type="button" class="social-btn li" id="btnLi" title="Post full-width card on LinkedIn">in</button>
-        <button type="button" class="social-btn ig" id="btnIg" title="Download & copy caption for Instagram">IG</button>
+        <button type="button" class="social-btn li" id="btnLi" title="Post on LinkedIn">in</button>
+        <button type="button" class="social-btn ig" id="btnIg" title="Share on Instagram">IG</button>
         <button type="button" class="social-btn fb" id="btnFb" title="Share on Facebook">f</button>
         <button type="button" class="social-btn wa" id="btnWa" title="Share on WhatsApp">W</button>
       </div>
@@ -265,8 +272,7 @@
     }
 
     function getCaption() {
-      const quote = getActiveQuote();
-      return `${quote}\n\nI'm attending the WHY Behaviour Conference 2027 on 5 February in Mumbai — Stop changing people. Change the environment.\nGet your pass & join me there: ${EVENT_URL}`;
+      return `I am irrational.\nI'm going to WHY Behaviour Conference 2027. Friday, 5 February 2027, Powai, Mumbai.\n\n(your avatar is waiting for you in your downloads file, add it here and share it)`;
     }
 
     function wrapLines(text, maxWidth, font) {
@@ -565,29 +571,40 @@
 
     document.getElementById("downloadBtn").addEventListener("click", downloadCurrentCard);
 
+    // LinkedIn: Downloads PNG + auto-fills message inside LinkedIn composer
     document.getElementById("btnLi").addEventListener("click", async () => {
+      const caption = getCaption();
       downloadCurrentCard();
-      try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
-      showToast("1080 × 1350 card downloaded & caption copied! Paste (Cmd/Ctrl+V) in LinkedIn and attach the PNG for a full-width post.");
-      window.open("https://www.linkedin.com/feed/?shareActive=true", "_blank", "noopener,noreferrer");
+      try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      showToast("Your avatar is in your Downloads folder and your LinkedIn post text is pre-filled — just attach the image and post!");
+      window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     });
 
+    // Instagram: Downloads PNG + copies message to clipboard + opens Instagram
     document.getElementById("btnIg").addEventListener("click", async () => {
+      const caption = getCaption();
       downloadCurrentCard();
-      try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
-      showToast("1080 × 1350 card downloaded & caption copied! Upload the PNG on Instagram and paste your caption.");
+      try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      showToast("Avatar downloaded & message copied! Upload the PNG from Downloads on Instagram and paste your caption.");
       window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
     });
 
+    // Facebook: Downloads PNG + passes quote + copies message to clipboard
     document.getElementById("btnFb").addEventListener("click", async () => {
+      const caption = getCaption();
       downloadCurrentCard();
-      try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
-      showToast("Card downloaded & caption copied!");
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}`, "_blank", "noopener,noreferrer");
+      try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      showToast("Avatar downloaded & message copied! Attach the PNG from Downloads and share.");
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}&quote=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     });
 
-    document.getElementById("btnWa").addEventListener("click", () => {
-      window.open(`https://wa.me/?text=${encodeURIComponent(getCaption())}`, "_blank", "noopener,noreferrer");
+    // WhatsApp: Downloads PNG + auto-fills message inside WhatsApp
+    document.getElementById("btnWa").addEventListener("click", async () => {
+      const caption = getCaption();
+      downloadCurrentCard();
+      try { await navigator.clipboard.writeText(caption); } catch (_) {}
+      showToast("Avatar downloaded & WhatsApp message pre-filled — attach the PNG from Downloads and send!");
+      window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     });
 
     renderCard();
