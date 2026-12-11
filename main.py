@@ -37,24 +37,14 @@ AVATAR_RAM_CACHE: OrderedDict[str, str] = OrderedDict()
 MAX_CACHE_ITEMS = 40
 
 AVATAR_PROMPT = (
-    "Redraw the single person in the attached photo as a flat vector illustration.\n"
+    "Redraw the single person in the attached photo as a lightly stylized, charming 2D cartoon vector portrait (clean modern editorial illustration — clearly hand-drawn, not photo-traced).\n"
     "THE THREE FIDELITY LAWS (never break these):\n"
-    "- EYES: keep the exact eye colour and shape from the attached photo. Never stylize or change them.\n"
+    "- EYES: keep the person's real eye colour and recognizable shape from the photo, drawn cleanly in the same light cartoon style.\n"
     "- SMILE: always match the photo's own natural smile. Never force a grin.\n"
-    "- CLOTHING: draw the exact clothing the person is actually wearing in the photo.\n"
-    "- FACE & IDENTITY: preserve the person's exact face, skin tone, hairstyle, facial hair, and glasses (if worn).\n"
+    "- CLOTHING: draw the exact clothing the person is actually wearing in the photo, simplified into clean illustrated shapes.\n"
+    "- FACE & IDENTITY: keep the person easily recognizable (face shape, skin tone, hairstyle, facial hair, glasses), with subtly simplified, friendly cartoon features rather than photorealistic skin or facial detail.\n"
     "STYLE LOCK:\n"
-    "- Flat vector illustration with clean bold outlines (#1B2A4A navy) and soft flat shading.\n"
-    "- Use the brand palette for outlines, badge, lanyard, and accents: navy #1B2A4A, coral #E8663C, off-white #FAF3E6 "
-    "(while keeping natural skin tone, hair, exact eye colour, and actual clothing faithful to the photo).\n"
-    "- No circle, no frame around the person, no gradients, no photorealism.\n"
-    '- Badge: navy (#1B2A4A) badge with a bold off-white (#FAF3E6) "WHY" wordmark, hanging on a coral (#E8663C) lanyard.\n'
-    "POSE STANDARD:\n"
-    "- Waist-up framing, centered in portrait orientation, body cropped cleanly by the bottom edge.\n"
-    "- Body angled slightly inward in a three-quarter view; one hand raised to chest height, fingers gripping the bottom edge "
-    "of the navy WHY badge, presenting it toward the camera.\n"
-    "- Head level and straight, face nearly frontal, chin neutral, eyes looking directly at the viewer.\n"
-    "BACKGROUND: completely transparent background, no banner text, no props, no extra graphics."
+    "- Lightly cartoonish flat 2D vector illustration with crisp, smooth bold outlines (#1B2A4A navy), simplified facial lines, and soft flat cel-shading.\n"
 )
 
 app = FastAPI(title="WHY Behaviour Conference 2027 — Avatar Widget")
