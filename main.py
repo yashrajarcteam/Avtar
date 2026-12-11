@@ -37,14 +37,15 @@ AVATAR_RAM_CACHE: OrderedDict[str, str] = OrderedDict()
 MAX_CACHE_ITEMS = 40
 
 AVATAR_PROMPT = (
-    "Redraw the single person in the attached photo as a lightly stylized, charming 2D cartoon vector portrait (clean modern editorial illustration — clearly hand-drawn, not photo-traced).\n"
+    "Redraw the single person in the attached photo as a flat vector illustration with clean bold outlines and flat colours, enchance the features and hair a bit (clean modern editorial illustration — clearly hand-drawn, not photo-traced).\n"
     "THE THREE FIDELITY LAWS (never break these):\n"
     "- EYES: keep the person's real eye colour and recognizable shape from the photo, drawn cleanly in the same light cartoon style.\n"
     "- SMILE: always match the photo's own natural smile. Never force a grin.\n"
     "- CLOTHING: draw the exact clothing the person is actually wearing in the photo, simplified into clean illustrated shapes.\n"
     "- FACE & IDENTITY: keep the person easily recognizable (face shape, skin tone, hairstyle, facial hair, glasses), with subtly simplified, friendly cartoon features rather than photorealistic skin or facial detail.\n"
     "STYLE LOCK:\n"
-    "- Lightly cartoonish flat 2D vector illustration with crisp, smooth bold outlines (#1B2A4A navy), simplified facial lines, and soft flat cel-shading.\n"
+    "- Lightly cartoonish flat vector illustration with crisp, smooth bold outlines (#1B2A4A navy), simplified facial lines, and soft flat cel-shading.\n"
+    "-They face the viewer with thier own natural smile and hold up a navy badge on a coral lanyard, The badge has the word "WHY" in bold white letters.\n"
 )
 
 app = FastAPI(title="WHY Behaviour Conference 2027 — Avatar Widget")
