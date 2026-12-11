@@ -22,17 +22,9 @@ EVENT_REGISTER_URL = os.getenv(
     "https://www.whybehaviourlab.com/why-behaviour-conference-2027",
 )
 
-# Cheapest & fastest tier (~$0.0047/image). Change QUALITY to "medium" if you want sharper "WHY" text or eyes.
-MODEL_ID = "gpt-image-2.5-flare"
-QUALITY = "low"
-
-# Switch MOOD to "irrational" if you want the tilted-head, raised-brow smirk variant instead of calm.
-MOOD = "calm"
-
-MOOD_LINES = {
-    "calm": "Mood & Head: calm neutral posture, head level and straight, eyes looking directly at the viewer.",
-    "irrational": "Mood & Head: slight head tilt, one eyebrow raised, subtle asymmetric smirk, eyes glancing slightly off-camera.",
-}
+# Higher-quality OpenAI image model & medium quality for crisp outlines, eyes, and "WHY" badge text
+MODEL_ID = "gpt-image-2.6-flare"
+QUALITY = "medium"
 
 if not OPENAI_API_KEY or OPENAI_API_KEY == "paste_your_openai_key_here":
     raise RuntimeError("Missing OPENAI_API_KEY in .env")
@@ -61,7 +53,7 @@ AVATAR_PROMPT = (
     "- Waist-up framing, centered in portrait orientation, body cropped cleanly by the bottom edge.\n"
     "- Body angled slightly inward in a three-quarter view; one hand raised to chest height, fingers gripping the bottom edge "
     "of the navy WHY badge, presenting it toward the camera.\n"
-    f"- {MOOD_LINES[MOOD]}\n"
+    "- Head level and straight, face nearly frontal, chin neutral, eyes looking directly at the viewer.\n"
     "BACKGROUND: completely transparent background, no banner text, no props, no extra graphics."
 )
 
@@ -88,7 +80,7 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 def generate_avatar_b64(photo_bytes: bytes) -> tuple[str, bool]:
     """Generates a trimmed transparent waist-up flat vector illustration as a base64 data URL."""
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(photo_bytes))).convert("RGB")
-    img.thumbnail((512, 512))  # Single 512x512 vision tile = lowest OpenAI input cost
+    img.thumbnail((512, 512))
 
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=85)
@@ -148,11 +140,13 @@ async def api_generate(photo: UploadFile = File(...)):
         if not photo_bytes:
             raise HTTPException(status_code=400, detail="Empty file uploaded.")
         avatar_data_url, from_cache = generate_avatar_b64(photo_bytes)
+        elapsed = round(time.perf_counter() - started, 2)
+        print(f"[avatar] model={MODEL_ID} quality={QUALITY} cached={from_cache} elapsed={elapsed}s", flush=True)
         return JSONResponse(
             {
                 "avatar_data_url": avatar_data_url,
                 "cached": from_cache,
-                "elapsed_seconds": round(time.perf_counter() - started, 2),
+                "elapsed_seconds": elapsed,
             }
         )
     except Exception as e:
