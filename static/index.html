@@ -1,613 +1,159 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WHY Behaviour Conference 2027 — Create Your Avatar</title>
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
-    body {
-      margin: 0;
-      background: #F7EED6;
-      color: #1B2845;
-      padding: 28px 24px;
-      -webkit-font-smoothing: antialiased;
-    }
-    .wrap {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 36px;
-      align-items: start;
-    }
-    @media (max-width: 860px) {
-      .wrap { grid-template-columns: 1fr; gap: 24px; }
-    }
-    .intro { font-size: 16px; line-height: 1.5; margin: 0 0 10px; font-weight: 500; }
-    .privacy { font-size: 13px; color: #525B70; margin: 0 0 18px; }
-    .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
-    .opt {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1.5px solid #D9CEB0;
-      background: #FBF6E8;
-      cursor: pointer;
-      transition: 0.15s ease;
-      font-size: 14px;
-      line-height: 1.45;
-    }
-    .opt:hover { border-color: #1B2845; }
-    .opt.active { border-color: #1B2845; background: #FFFDF7; box-shadow: 0 2px 8px rgba(27,40,69,0.08); }
-    .opt input[type="radio"] { margin-top: 3px; accent-color: #1B2845; flex-shrink: 0; }
-    .custom-wrap { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-    .custom-header { display: flex; justify-content: space-between; align-items: center; }
-    .char-count { font-size: 12px; color: #5B6478; font-weight: 600; }
-    .custom-input {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1.5px solid #D9CEB0;
-      background: #FFFFFF;
-      color: #1B2845;
-      font-size: 13.5px;
-      line-height: 1.4;
-      resize: none;
-      outline: none;
-    }
-    .custom-input:focus { border-color: #1B2845; }
-    .upload-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input[type="file"] {
-      flex: 1;
-      min-width: 210px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1.5px dashed #9CA3AF;
-      background: #FFFDF7;
-      color: #1B2845;
-      font-size: 13.5px;
-    }
-    .photo-tip {
-      margin: 8px 0 0;
-      font-size: 12.5px;
-      color: #5B6478;
-      line-height: 1.45;
-    }
-    .btn-gen {
-      padding: 12px 22px;
-      border: none;
-      border-radius: 10px;
-      background: #1B2845;
-      color: #FFFFFF;
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-    .btn-gen:hover { background: #10192D; }
-    .btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status { margin-top: 10px; font-size: 13.5px; font-weight: 600; color: #1B2845; min-height: 20px; }
-    .status.error { color: #DC2626; }
+import base64
+import hashlib
+import io
+import os
+import time
+from collections import OrderedDict
+from pathlib import Path
 
-    /* Right column */
-    .preview-col { display: flex; flex-direction: column; align-items: center; }
-    .dl-bar {
-      width: 100%;
-      max-width: 440px;
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 6px;
-    }
-    .dl-link {
-      background: none;
-      border: none;
-      color: #1B2845;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 4px 6px;
-      text-decoration: underline;
-    }
-    .dl-link:hover { opacity: 0.75; }
-    .card-frame {
-      width: 100%;
-      max-width: 440px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1.5px solid #E2D8BF;
-      box-shadow: 0 8px 24px rgba(27,40,69,0.08);
-      background: #FBF8F1;
-      line-height: 0;
-    }
-    #cardCanvas {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    .share-row {
-      margin-top: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .share-label { font-size: 16px; font-weight: 600; color: #1B2845; }
-    .social-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #FFFFFF;
-      font-weight: 800;
-      font-size: 17px;
-      transition: transform 0.15s ease;
-    }
-    .social-btn:hover { transform: translateY(-2px); }
-    .li { background: #0A66C2; }
-    .ig { background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
-    .fb { background: #1877F2; }
-    .wa { background: #25D366; }
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from openai import OpenAI
+from PIL import Image, ImageOps
 
-    .toast {
-      margin-top: 10px;
-      max-width: 440px;
-      text-align: center;
-      font-size: 13px;
-      color: #1B2845;
-      background: #FFFDF7;
-      border: 1px solid #D9CEB0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <!-- Left Column -->
-    <div>
-      <p class="intro">Create your own avatar. Upload an image and wait for the magic — a personalised card made just for you.</p>
-      <p class="privacy">PS: It is safe to upload your pictures; we do not save these pictures in our files.</p>
+load_dotenv()
 
-      <div class="options" id="optionsList">
-        <label class="opt active">
-          <input type="radio" name="bias" value="waiter" checked />
-          <span>I said "same to you" when the waiter said "enjoy your meal".</span>
-        </label>
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+EVENT_REGISTER_URL = os.getenv(
+    "EVENT_REGISTER_URL",
+    "https://www.whybehaviourlab.com/why-behaviour-conference-2027",
+)
 
-        <label class="opt">
-          <input type="radio" name="bias" value="dessert" />
-          <span>I took a second serving of dessert because I go to the gym.</span>
-        </label>
+# Cheapest & fastest tier (~$0.0047/image). Change QUALITY to "medium" if you want sharper "WHY" text or eyes.
+MODEL_ID = "gpt-image-2.5-flare"
+QUALITY = "low"
 
-        <label class="opt">
-          <input type="radio" name="bias" value="queue" />
-          <span>I picked a queue that looked shorter, watched it lose, and stayed in it anyway.</span>
-        </label>
+# Switch MOOD to "irrational" if you want the tilted-head, raised-brow smirk variant instead of calm.
+MOOD = "calm"
 
-        <label class="opt" id="customOptCard">
-          <input type="radio" name="bias" value="custom" id="customRadio" />
-          <div class="custom-wrap">
-            <div class="custom-header">
-              <strong>Add my own</strong>
-              <span class="char-count" id="charCount">0 / 100</span>
-            </div>
-            <textarea
-              id="customText"
-              class="custom-input"
-              rows="2"
-              maxlength="100"
-              placeholder="Write your own irrational moment (max 100 characters)..."
-            ></textarea>
-          </div>
-        </label>
-      </div>
+MOOD_LINES = {
+    "calm": "Mood & Head: calm neutral posture, head level and straight, eyes looking directly at the viewer.",
+    "irrational": "Mood & Head: slight head tilt, one eyebrow raised, subtle asymmetric smirk, eyes glancing slightly off-camera.",
+}
 
-      <form id="avatarForm" class="upload-row">
-        <input type="file" id="photoInput" accept="image/*" required />
-        <button type="submit" id="submitBtn" class="btn-gen">Create My Avatar</button>
-      </form>
-      <p class="photo-tip">Tip: Use a clear, well-lit, front-facing upper-body photo of one person (natural expression, no sunglasses or heavy filters).</p>
-      <div id="status" class="status"></div>
-    </div>
+if not OPENAI_API_KEY or OPENAI_API_KEY == "paste_your_openai_key_here":
+    raise RuntimeError("Missing OPENAI_API_KEY in .env")
 
-    <!-- Right Column: Live 1080x1350 Preview Canvas + Download + Share -->
-    <div class="preview-col">
-      <div class="dl-bar">
-        <button type="button" id="downloadBtn" class="dl-link">↙ download your avatar</button>
-      </div>
+client = OpenAI(api_key=OPENAI_API_KEY)
+BASE_DIR = Path(__file__).parent
 
-      <div class="card-frame">
-        <canvas id="cardCanvas" width="1080" height="1350"></canvas>
-      </div>
+# In-memory cache only (raw uploaded photos are NEVER written to disk)
+AVATAR_RAM_CACHE: OrderedDict[str, str] = OrderedDict()
+MAX_CACHE_ITEMS = 40
 
-      <div class="share-row">
-        <span class="share-label">Share it on</span>
-        <button type="button" class="social-btn li" id="btnLi" title="Post on LinkedIn">in</button>
-        <button type="button" class="social-btn ig" id="btnIg" title="Share on Instagram">IG</button>
-        <button type="button" class="social-btn fb" id="btnFb" title="Share on Facebook">f</button>
-        <button type="button" class="social-btn wa" id="btnWa" title="Share on WhatsApp">W</button>
-      </div>
+AVATAR_PROMPT = (
+    "Redraw the single person in the attached photo as a flat vector illustration.\n"
+    "THE THREE FIDELITY LAWS (never break these):\n"
+    "- EYES: keep the exact eye colour and shape from the attached photo. Never stylize or change them.\n"
+    "- SMILE: always match the photo's own natural smile. Never force a grin.\n"
+    "- CLOTHING: draw the exact clothing the person is actually wearing in the photo.\n"
+    "- FACE & IDENTITY: preserve the person's exact face, skin tone, hairstyle, facial hair, and glasses (if worn).\n"
+    "STYLE LOCK:\n"
+    "- Flat vector illustration with clean bold outlines (#1B2A4A navy) and soft flat shading.\n"
+    "- Use the brand palette for outlines, badge, lanyard, and accents: navy #1B2A4A, coral #E8663C, off-white #FAF3E6 "
+    "(while keeping natural skin tone, hair, exact eye colour, and actual clothing faithful to the photo).\n"
+    "- No circle, no frame around the person, no gradients, no photorealism.\n"
+    '- Badge: navy (#1B2A4A) badge with a bold off-white (#FAF3E6) "WHY" wordmark, hanging on a coral (#E8663C) lanyard.\n'
+    "POSE STANDARD:\n"
+    "- Waist-up framing, centered in portrait orientation, body cropped cleanly by the bottom edge.\n"
+    "- Body angled slightly inward in a three-quarter view; one hand raised to chest height, fingers gripping the bottom edge "
+    "of the navy WHY badge, presenting it toward the camera.\n"
+    f"- {MOOD_LINES[MOOD]}\n"
+    "BACKGROUND: completely transparent background, no banner text, no props, no extra graphics."
+)
 
-      <div id="toast" class="toast"></div>
-    </div>
-  </div>
+app = FastAPI(title="WHY Behaviour Conference 2027 — Avatar Widget")
 
-  <script>
-    const EVENT_URL = "__EVENT_REGISTER_URL__";
-    const PRESETS = {
-      waiter: 'I said "same to you" when the waiter said "enjoy your meal".',
-      dessert: "I took a second serving of dessert because I go to the gym.",
-      queue: "I picked a queue that looked shorter, watched it lose, and stayed in it anyway.",
-    };
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-    const canvas = document.getElementById("cardCanvas");
-    const ctx = canvas.getContext("2d");
-    const customInput = document.getElementById("customText");
-    const charCount = document.getElementById("charCount");
 
-    let currentOption = "waiter";
-    let avatarImage = null;
+@app.middleware("http")
+async def allow_framer_embed(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = "frame-ancestors *;"
+    return response
 
-    function getActiveQuote() {
-      if (currentOption === "custom") {
-        const val = customInput.value.trim();
-        return val || "So is everyone.";
-      }
-      return PRESETS[currentOption];
-    }
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.style.display = "block";
-    }
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
-    function getCaption() {
-      return `I am irrational.\nI'm going to WHY Behaviour Conference 2027. Friday, 5 February 2027, Powai, Mumbai.\n\n(your avatar is waiting for you in your downloads file, add it here and share it)`;
-    }
 
-    function wrapLines(text, maxWidth, font) {
-      ctx.font = font;
-      const words = text.split(/\s+/);
-      const lines = [];
-      let line = "";
-      for (const word of words) {
-        const test = line ? line + " " + word : word;
-        if (ctx.measureText(test).width > maxWidth && line) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = test;
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    }
+def generate_avatar_b64(photo_bytes: bytes) -> tuple[str, bool]:
+    """Generates a trimmed transparent waist-up flat vector illustration as a base64 data URL."""
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(photo_bytes))).convert("RGB")
+    img.thumbnail((512, 512))  # Single 512x512 vision tile = lowest OpenAI input cost
 
-    function drawNode(cx, cy, letter) {
-      ctx.fillStyle = "#1B2845";
-      ctx.beginPath();
-      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(letter, cx, cy + 1);
-    }
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85)
+    clean_bytes = buf.getvalue()
 
-    function drawRouteDiagram(xLeft, yTop, width) {
-      const xA = xLeft + 26;
-      const xB = xLeft + width - 26;
-      const midX = xLeft + width / 2;
+    cache_key = hashlib.sha256(
+        clean_bytes + f"|{MODEL_ID}|{QUALITY}|{AVATAR_PROMPT}".encode()
+    ).hexdigest()[:16]
+    if cache_key in AVATAR_RAM_CACHE:
+        AVATAR_RAM_CACHE.move_to_end(cache_key)
+        return AVATAR_RAM_CACHE[cache_key], True
 
-      // 1) The rational route
-      ctx.fillStyle = "#1B2845";
-      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText("the rational route", midX, yTop + 22);
+    buf.seek(0)
+    buf.name = "photo.jpg"
 
-      const y1 = yTop + 66;
-      ctx.save();
-      ctx.strokeStyle = "#1B2845";
-      ctx.lineWidth = 4.5;
-      ctx.setLineDash([14, 11]);
-      ctx.beginPath();
-      ctx.moveTo(xA + 26, y1);
-      ctx.lineTo(xB - 26, y1);
-      ctx.stroke();
-      ctx.restore();
-      drawNode(xA, y1, "A");
-      drawNode(xB, y1, "B");
+    result = client.images.edit(
+        model=MODEL_ID,
+        image=[buf],
+        prompt=AVATAR_PROMPT,
+        size="1024x1536",
+        quality=QUALITY,
+        background="transparent",
+        output_format="png",
+    )
 
-      // 2) The human route
-      const y2Label = y1 + 56;
-      ctx.fillStyle = "#E05A3A";
-      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText("the human route", midX, y2Label);
+    if not result.data or not result.data[0].b64_json:
+        raise RuntimeError("OpenAI did not return an image. Try a clearer photo.")
 
-      const y2 = y2Label + 76;
-      const xStart = xA + 26;
-      const span = (xB - 26) - xStart;
+    raw_png = base64.b64decode(result.data[0].b64_json)
+    avatar_img = Image.open(io.BytesIO(raw_png)).convert("RGBA")
+    bbox = avatar_img.getbbox()
+    if bbox:
+        avatar_img = avatar_img.crop(bbox)
 
-      ctx.save();
-      ctx.strokeStyle = "#E05A3A";
-      ctx.lineWidth = 5.5;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      const steps = 220;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const env = Math.sin(Math.PI * t);
-        const px = xStart + t * span + 74 * env * Math.sin(4 * Math.PI * t);
-        const py = y2 - 32 * env * (1 - Math.cos(4 * Math.PI * t));
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.restore();
-      drawNode(xA, y2, "A");
-      drawNode(xB, y2, "B");
-    }
+    out = io.BytesIO()
+    avatar_img.save(out, format="PNG", optimize=True)
+    data_url = "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 
-    function drawAvatarPlaceholder(topY) {
-      const cx = 540;
-      const boxW = 580;
-      const boxH = 1350 - topY - 40;
-      const boxX = cx - boxW / 2;
+    AVATAR_RAM_CACHE[cache_key] = data_url
+    if len(AVATAR_RAM_CACHE) > MAX_CACHE_ITEMS:
+        AVATAR_RAM_CACHE.popitem(last=False)
 
-      ctx.save();
-      ctx.fillStyle = "#EFE6D0";
-      ctx.strokeStyle = "#D4C6A3";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([12, 10]);
-      ctx.beginPath();
-      ctx.roundRect(boxX, topY, boxW, boxH, 28);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+    return data_url, False
 
-      const iconY = topY + boxH * 0.36;
-      ctx.fillStyle = "#D4C6A3";
-      ctx.beginPath();
-      ctx.arc(cx, iconY, 72, 0, Math.PI * 2);
-      ctx.fill();
 
-      ctx.beginPath();
-      ctx.roundRect(cx - 110, iconY + 90, 220, 195, [85, 85, 24, 24]);
-      ctx.fill();
+@app.get("/", response_class=HTMLResponse)
+async def home():
+    html = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
+    return html.replace("__EVENT_REGISTER_URL__", EVENT_REGISTER_URL)
 
-      ctx.fillStyle = "#1B2845";
-      ctx.font = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Your Avatar", cx, topY + boxH - 74);
-      ctx.fillStyle = "#5B6478";
-      ctx.font = "500 22px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillText("Upload a photo on the left", cx, topY + boxH - 38);
-    }
 
-    function renderCard() {
-      const W = 1080, H = 1350;
-      const centerX = W / 2;
-      const quote = getActiveQuote();
-
-      // Background
-      ctx.fillStyle = "#FBF8F1";
-      ctx.fillRect(0, 0, W, H);
-
-      // Top route diagram
-      drawRouteDiagram(180, 52, 720);
-
-      // Bold headline
-      ctx.fillStyle = "#1B2845";
-      ctx.font = "800 84px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText("I AM IRRATIONAL", centerX, 372);
-
-      // Selected or custom quote
-      const quoteFont = quote.length > 75
-        ? "700 32px -apple-system, BlinkMacSystemFont, sans-serif"
-        : "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
-      const lineStep = quote.length > 75 ? 42 : 46;
-      const quoteLines = wrapLines(quote, 900, quoteFont).slice(0, 3);
-
-      ctx.font = quoteFont;
-      ctx.fillStyle = "#1B2845";
-      let y = 434;
-      for (const line of quoteLines) {
-        ctx.fillText(line, centerX, y);
-        y += lineStep;
-      }
-
-      // Bigger conference attendance line
-      const attendingFont = "800 38px -apple-system, BlinkMacSystemFont, sans-serif";
-      const attendingLines = wrapLines("I am attending WHY Behaviour Conference.", 940, attendingFont);
-      ctx.font = attendingFont;
-      ctx.fillStyle = "#E05A3A";
-      y += 18;
-      for (const line of attendingLines) {
-        ctx.fillText(line, centerX, y);
-        y += 46;
-      }
-
-      // Event date & pass line
-      ctx.fillStyle = "#475569";
-      ctx.font = "700 24px -apple-system, BlinkMacSystemFont, sans-serif";
-      const dateY = y + 8;
-      ctx.fillText("5 February 2027 · Mumbai · Get your pass and join me there!", centerX, dateY);
-
-      // Bottom centered waist-up avatar OR placeholder
-      const avatarTop = Math.max(dateY + 34, 650);
-      if (avatarImage) {
-        const boxW = 820;
-        const boxH = H - avatarTop;
-        const scale = Math.min(boxW / avatarImage.width, boxH / avatarImage.height);
-        const drawW = avatarImage.width * scale;
-        const drawH = avatarImage.height * scale;
-        const dx = (W - drawW) / 2;
-        const dy = H - drawH;
-        ctx.drawImage(avatarImage, dx, dy, drawW, drawH);
-      } else {
-        drawAvatarPlaceholder(avatarTop);
-      }
-    }
-
-    function downloadCurrentCard() {
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `why-behaviour-2027-${currentOption}-1080x1350.png`;
-      a.click();
-    }
-
-    function resizeImage(file, maxDim = 512) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              const scale = maxDim / Math.max(width, height);
-              width = Math.round(width * scale);
-              height = Math.round(height * scale);
+@app.post("/api/generate")
+async def api_generate(photo: UploadFile = File(...)):
+    started = time.perf_counter()
+    try:
+        photo_bytes = await photo.read()
+        if not photo_bytes:
+            raise HTTPException(status_code=400, detail="Empty file uploaded.")
+        avatar_data_url, from_cache = generate_avatar_b64(photo_bytes)
+        return JSONResponse(
+            {
+                "avatar_data_url": avatar_data_url,
+                "cached": from_cache,
+                "elapsed_seconds": round(time.perf_counter() - started, 2),
             }
-            const c = document.createElement("canvas");
-            c.width = width;
-            c.height = height;
-            c.getContext("2d").drawImage(img, 0, 0, width, height);
-            c.toBlob((blob) => resolve(blob), "image/jpeg", 0.85);
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function selectOption(value) {
-      currentOption = value;
-      document.querySelectorAll(".opt").forEach((el) => el.classList.remove("active"));
-      const checked = document.querySelector(`input[name="bias"][value="${value}"]`);
-      if (checked) {
-        checked.checked = true;
-        checked.closest(".opt").classList.add("active");
-      }
-      renderCard();
-    }
-
-    document.querySelectorAll('input[name="bias"]').forEach((radio) => {
-      radio.addEventListener("change", (e) => {
-        selectOption(e.target.value);
-        if (e.target.value === "custom") customInput.focus();
-      });
-    });
-
-    customInput.addEventListener("focus", () => {
-      if (currentOption !== "custom") selectOption("custom");
-    });
-
-    customInput.addEventListener("input", () => {
-      charCount.textContent = `${customInput.value.length} / 100`;
-      if (currentOption !== "custom") selectOption("custom");
-      else renderCard();
-    });
-
-    document.getElementById("avatarForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const file = document.getElementById("photoInput").files[0];
-      if (!file) return;
-
-      const btn = document.getElementById("submitBtn");
-      const status = document.getElementById("status");
-      status.classList.remove("error");
-      btn.disabled = true;
-
-      const t0 = performance.now();
-      const timer = setInterval(() => {
-        status.textContent = `Creating your illustrated avatar... (${((performance.now() - t0) / 1000).toFixed(1)}s)`;
-      }, 100);
-
-      try {
-        const resizedBlob = await resizeImage(file, 512);
-        const fd = new FormData();
-        fd.append("photo", resizedBlob, "photo.jpg");
-
-        const res = await fetch("/api/generate", { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Generation failed");
-
-        await new Promise((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => { avatarImage = img; resolve(); };
-          img.onerror = reject;
-          img.src = data.avatar_data_url;
-        });
-
-        renderCard();
-        status.textContent = `Ready in ${data.elapsed_seconds}s! Click any option above to preview & download instantly.`;
-      } catch (err) {
-        status.classList.add("error");
-        status.textContent = "Error: " + err.message;
-      } finally {
-        clearInterval(timer);
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("downloadBtn").addEventListener("click", downloadCurrentCard);
-
-    // LinkedIn: Downloads PNG + auto-fills message inside LinkedIn composer
-    document.getElementById("btnLi").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      showToast("Your avatar is in your Downloads folder and your LinkedIn post text is pre-filled — just attach the image and post!");
-      window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
-    });
-
-    // Instagram: Downloads PNG + copies message to clipboard + opens Instagram
-    document.getElementById("btnIg").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      showToast("Avatar downloaded & message copied! Upload the PNG from Downloads on Instagram and paste your caption.");
-      window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
-    });
-
-    // Facebook: Downloads PNG + passes quote + copies message to clipboard
-    document.getElementById("btnFb").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      showToast("Avatar downloaded & message copied! Attach the PNG from Downloads and share.");
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}&quote=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
-    });
-
-    // WhatsApp: Downloads PNG + auto-fills message inside WhatsApp
-    document.getElementById("btnWa").addEventListener("click", async () => {
-      const caption = getCaption();
-      downloadCurrentCard();
-      try { await navigator.clipboard.writeText(caption); } catch (_) {}
-      showToast("Avatar downloaded & WhatsApp message pre-filled — attach the PNG from Downloads and send!");
-      window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
-    });
-
-    renderCard();
-  </script>
-</body>
-</html>
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
