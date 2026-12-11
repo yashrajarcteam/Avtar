@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHY Behaviour Conference 2027 — Create Your Avatar</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: #F7EED6;
+      color: #1B2845;
+      padding: 28px 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 36px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .wrap { grid-template-columns: 1fr; gap: 24px; }
+    }
+    .intro { font-size: 16px; line-height: 1.5; margin: 0 0 10px; font-weight: 500; }
+    .privacy { font-size: 13px; color: #525B70; margin: 0 0 18px; }
+    .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .opt {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #D9CEB0;
+      background: #FBF6E8;
+      cursor: pointer;
+      transition: 0.15s ease;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .opt:hover { border-color: #1B2845; }
+    .opt.active { border-color: #1B2845; background: #FFFDF7; box-shadow: 0 2px 8px rgba(27,40,69,0.08); }
+    .opt input { margin-top: 3px; accent-color: #1B2845; }
+    .opt small { display: block; color: #5B6478; font-size: 12.5px; margin-top: 2px; }
+    .upload-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="file"] {
+      flex: 1;
+      min-width: 210px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px dashed #9CA3AF;
+      background: #FFFDF7;
+      color: #1B2845;
+      font-size: 13.5px;
+    }
+    .btn-gen {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 10px;
+      background: #1B2845;
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-gen:hover { background: #10192D; }
+    .btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { margin-top: 10px; font-size: 13.5px; font-weight: 600; color: #1B2845; min-height: 20px; }
+    .status.error { color: #DC2626; }
+
+    /* Right column */
+    .preview-col { display: flex; flex-direction: column; }
+    .dl-bar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .dl-link {
+      background: none;
+      border: none;
+      color: #1B2845;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      text-decoration: underline;
+    }
+    .dl-link:hover { opacity: 0.75; }
+    .card-frame {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid #E2D8BF;
+      box-shadow: 0 8px 24px rgba(27,40,69,0.08);
+      background: #FBF8F1;
+      line-height: 0;
+    }
+    #cardCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .share-row {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .share-label { font-size: 16px; font-weight: 600; color: #1B2845; }
+    .social-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 17px;
+      transition: transform 0.15s ease;
+    }
+    .social-btn:hover { transform: translateY(-2px); }
+    .li { background: #0A66C2; }
+    .ig { background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
+    .fb { background: #1877F2; }
+    .wa { background: #25D366; }
+
+    .toast {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 13px;
+      color: #1B2845;
+      background: #FFFDF7;
+      border: 1px solid #D9CEB0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Left Column -->
+    <div>
+      <p class="intro">Create your own avatar. Upload an image and wait for the magic — a personalised card made just for you.</p>
+      <p class="privacy">PS: It is safe to upload your pictures; we do not save these pictures in our files.</p>
+
+      <div class="options" id="optionsList">
+        <label class="opt">
+          <input type="radio" name="bias" value="decoy" />
+          <span>
+            I got the large popcorn cause it was just ₹20 more.
+            <small>(Decoy effect: where a third option looks like a steal)</small>
+          </span>
+        </label>
+
+        <label class="opt">
+          <input type="radio" name="bias" value="zero_price" />
+          <span>
+            I added an extra dip of ₹20 to avoid paying ₹50 for delivery.
+            <small>(Zero-price effect: the irrational pull of "free" things, even when spending more overall)</small>
+          </span>
+        </label>
+
+        <label class="opt">
+          <input type="radio" name="bias" value="bundle" />
+          <span>
+            I ordered the full meal instead of just a burger because the combo price made the drink feel like a bonus.
+            <small>(Bundle illusion: seeing a combo deal as a win, when your bill actually goes up)</small>
+          </span>
+        </label>
+
+        <label class="opt active">
+          <input type="radio" name="bias" value="irrational" checked />
+          <span><strong>I am Irrational. And so is everyone.</strong></span>
+        </label>
+      </div>
+
+      <form id="avatarForm" class="upload-row">
+        <input type="file" id="photoInput" accept="image/*" required />
+        <button type="submit" id="submitBtn" class="btn-gen">Create My Avatar</button>
+      </form>
+      <div id="status" class="status"></div>
+    </div>
+
+    <!-- Right Column: Live 1200x627 Preview Canvas + Download + Share -->
+    <div class="preview-col">
+      <div class="dl-bar">
+        <button type="button" id="downloadBtn" class="dl-link">↙ download your avatar</button>
+      </div>
+
+      <div class="card-frame">
+        <canvas id="cardCanvas" width="1200" height="627"></canvas>
+      </div>
+
+      <div class="share-row">
+        <span class="share-label">Share it on</span>
+        <button type="button" class="social-btn li" id="btnLi" title="Post full-width card on LinkedIn">in</button>
+        <button type="button" class="social-btn ig" id="btnIg" title="Download & copy caption for Instagram">IG</button>
+        <button type="button" class="social-btn fb" id="btnFb" title="Share on Facebook">f</button>
+        <button type="button" class="social-btn wa" id="btnWa" title="Share on WhatsApp">W</button>
+      </div>
+
+      <div id="toast" class="toast"></div>
+    </div>
+  </div>
+
+  <script>
+    const EVENT_URL = "__EVENT_REGISTER_URL__";
+    const OPTIONS = {
+      irrational: {
+        headline: "I AM IRRATIONAL",
+        subtext: "So is everyone. I am attending WHY Behaviour Conference.",
+        shareText: "I am Irrational. And so is everyone.",
+      },
+      decoy: {
+        headline: "DECOY EFFECT",
+        subtext: "I got the large popcorn cause it was just ₹20 more. I am attending WHY Behaviour Conference.",
+        shareText: "I got the large popcorn cause it was just ₹20 more (Decoy effect!).",
+      },
+      zero_price: {
+        headline: "ZERO-PRICE EFFECT",
+        subtext: "I added an extra dip of ₹20 to avoid paying ₹50 for delivery. I am attending WHY Behaviour Conference.",
+        shareText: "I added an extra dip of ₹20 to avoid paying ₹50 for delivery (Zero-price effect!).",
+      },
+      bundle: {
+        headline: "BUNDLE ILLUSION",
+        subtext: "I ordered the full meal instead of just a burger because the combo felt like a bonus. I am attending WHY Behaviour Conference.",
+        shareText: "I ordered the full meal instead of just a burger because the combo price made the drink feel like a bonus (Bundle illusion!).",
+      },
+    };
+
+    const canvas = document.getElementById("cardCanvas");
+    const ctx = canvas.getContext("2d");
+    let currentOption = "irrational";
+    let avatarImage = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+    }
+
+    function getCaption() {
+      const opt = OPTIONS[currentOption];
+      return `${opt.shareText}\n\nI'm attending the WHY Behaviour Conference 2027 on 5 February in Mumbai — Stop changing people. Change the environment.\nGet your pass & join me there: ${EVENT_URL}`;
+    }
+
+    function wrapLines(text, maxWidth, font) {
+      ctx.font = font;
+      const words = text.split(" ");
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawNode(cx, cy, letter) {
+      ctx.fillStyle = "#1B2845";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(letter, cx, cy + 1);
+    }
+
+    function drawRouteDiagram(xLeft, yTop, width) {
+      const xA = xLeft + 24;
+      const xB = xLeft + width - 24;
+      const midX = xLeft + width / 2;
+
+      // 1) The rational route
+      ctx.fillStyle = "#1B2845";
+      ctx.font = "700 23px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("the rational route", midX, yTop + 18);
+
+      const y1 = yTop + 54;
+      ctx.save();
+      ctx.strokeStyle = "#1B2845";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(xA + 22, y1);
+      ctx.lineTo(xB - 22, y1);
+      ctx.stroke();
+      ctx.restore();
+      drawNode(xA, y1, "A");
+      drawNode(xB, y1, "B");
+
+      // 2) The human route
+      const y2Label = y1 + 48;
+      ctx.fillStyle = "#E05A3A";
+      ctx.font = "700 23px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("the human route", midX, y2Label);
+
+      const y2 = y2Label + 66;
+      const xStart = xA + 22;
+      const span = (xB - 22) - xStart;
+
+      ctx.save();
+      ctx.strokeStyle = "#E05A3A";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      const steps = 220;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const env = Math.sin(Math.PI * t);
+        const px = xStart + t * span + 64 * env * Math.sin(4 * Math.PI * t);
+        const py = y2 - 28 * env * (1 - Math.cos(4 * Math.PI * t));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+      drawNode(xA, y2, "A");
+      drawNode(xB, y2, "B");
+    }
+
+    function drawAvatarPlaceholder() {
+      // Clean stylized silhouette shown until the user uploads & generates their 3D avatar
+      const cx = 955;
+      ctx.save();
+      ctx.fillStyle = "#EFE6D0";
+      ctx.strokeStyle = "#D4C6A3";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.roundRect(760, 48, 390, 531, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Minimal head & torso icon
+      ctx.fillStyle = "#D4C6A3";
+      ctx.beginPath();
+      ctx.arc(cx, 235, 58, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.roundRect(cx - 88, 310, 176, 170, [70, 70, 20, 20]);
+      ctx.fill();
+
+      ctx.fillStyle = "#1B2845";
+      ctx.font = "700 22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Your Avatar", cx, 526);
+      ctx.fillStyle = "#5B6478";
+      ctx.font = "500 17px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText("Upload a photo on the left", cx, 554);
+    }
+
+    function renderCard() {
+      const W = 1200, H = 627;
+      const opt = OPTIONS[currentOption];
+
+      // Background
+      ctx.fillStyle = "#FBF8F1";
+      ctx.fillRect(0, 0, W, H);
+
+      // Left column center
+      const colCenter = 385;
+
+      // Top diagram
+      drawRouteDiagram(105, 42, 560);
+
+      // Bold headline
+      ctx.fillStyle = "#1B2845";
+      const hSize = opt.headline.length <= 16 ? 62 : 52;
+      ctx.font = `800 ${hSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(opt.headline, colCenter, 330);
+
+      // Subtext
+      const subFont = "700 28px -apple-system, BlinkMacSystemFont, sans-serif";
+      const lines = wrapLines(opt.subtext, 610, subFont).slice(0, 4);
+      ctx.font = subFont;
+      ctx.fillStyle = "#1B2845";
+      let y = 385;
+      for (const line of lines) {
+        ctx.fillText(line, colCenter, y);
+        y += 38;
+      }
+
+      // Footer
+      ctx.fillStyle = "#475569";
+      ctx.font = "700 19px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(" 5 February 2027· Mumbai · Get your pass and join me there!", colCenter, H - 44);
+
+      // Right side: Generated 3D cartoon avatar OR placeholder
+      if (avatarImage) {
+        const boxW = 450, boxH = 590;
+        const scale = Math.min(boxW / avatarImage.width, boxH / avatarImage.height);
+        const drawW = avatarImage.width * scale;
+        const drawH = avatarImage.height * scale;
+        const dx = 735 + (boxW - drawW) / 2;
+        const dy = H - drawH;
+        ctx.drawImage(avatarImage, dx, dy, drawW, drawH);
+      } else {
+        drawAvatarPlaceholder();
+      }
+    }
+
+    function downloadCurrentCard() {
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `why-behaviour-2027-${currentOption}.png`;
+      a.click();
+    }
+
+    function resizeImage(file, maxDim = 512) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const c = document.createElement("canvas");
+            c.width = width;
+            c.height = height;
+            c.getContext("2d").drawImage(img, 0, 0, width, height);
+            c.toBlob((blob) => resolve(blob), "image/jpeg", 0.85);
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Live instant preview whenever any option is clicked (0ms, $0)
+    document.querySelectorAll('input[name="bias"]').forEach((radio) => {
+      radio.addEventListener("change", (e) => {
+        currentOption = e.target.value;
+        document.querySelectorAll(".opt").forEach((el) => el.classList.remove("active"));
+        e.target.closest(".opt").classList.add("active");
+        renderCard();
+      });
+    });
+
+    document.getElementById("avatarForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = document.getElementById("photoInput").files[0];
+      if (!file) return;
+
+      const btn = document.getElementById("submitBtn");
+      const status = document.getElementById("status");
+      status.classList.remove("error");
+      btn.disabled = true;
+
+      const t0 = performance.now();
+      const timer = setInterval(() => {
+        status.textContent = `Creating your illustrated avatar... (${((performance.now() - t0) / 1000).toFixed(1)}s)`;
+      }, 100);
+
+      try {
+        const resizedBlob = await resizeImage(file, 512);
+        const fd = new FormData();
+        fd.append("photo", resizedBlob, "photo.jpg");
+
+        const res = await fetch("/api/generate", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Generation failed");
+
+        await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => { avatarImage = img; resolve(); };
+          img.onerror = reject;
+          img.src = data.avatar_data_url;
+        });
+
+        renderCard();
+        status.textContent = `Ready in ${data.elapsed_seconds}s! Click any option above to preview & download instantly.`;
+      } catch (err) {
+        status.classList.add("error");
+        status.textContent = "Error: " + err.message;
+      } finally {
+        clearInterval(timer);
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", downloadCurrentCard);
+
+    document.getElementById("btnLi").addEventListener("click", async () => {
+      downloadCurrentCard();
+      try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
+      showToast("1200 × 627 card downloaded & caption copied! Paste (Cmd/Ctrl+V) in LinkedIn and attach the PNG for a full-width post.");
+      window.open("https://www.linkedin.com/feed/?shareActive=true", "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("btnIg").addEventListener("click", async () => {
+      downloadCurrentCard();
+      try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
+      showToast("Card downloaded & caption copied! Upload the PNG on Instagram and paste your caption.");
+      window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("btnFb").addEventListener("click", async () => {
+      downloadCurrentCard();
+      try { await navigator.clipboard.writeText(getCaption()); } catch (_) {}
+      showToast("Card downloaded & caption copied!");
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(EVENT_URL)}`, "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("btnWa").addEventListener("click", () => {
+      window.open(`https://wa.me/?text=${encodeURIComponent(getCaption())}`, "_blank", "noopener,noreferrer");
+    });
+
+    // Draw initial live preview right away on page load
+    renderCard();
+  </script>
+</body>
+</html>
