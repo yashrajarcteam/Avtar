@@ -98,8 +98,8 @@
       width: 100%;
       max-width: 440px;
       display: flex;
-      justify-content: flex-end;
-      margin-bottom: 6px;
+      justify-content: center;
+      margin-top: 12px;
     }
     .dl-link {
       background: none;
@@ -244,12 +244,8 @@
       <div id="status" class="status"></div>
     </div>
 
-    <!-- Right Column: Live 1080x1350 Preview Canvas + Download + Share -->
+    <!-- Right Column: Live 1080x1350 Preview Canvas + Share + Download -->
     <div class="preview-col">
-      <div class="dl-bar">
-        <button type="button" id="downloadBtn" class="dl-link">↙ download your avatar</button>
-      </div>
-
       <div class="card-frame">
         <canvas id="cardCanvas" width="1080" height="1350"></canvas>
       </div>
@@ -260,6 +256,10 @@
         <button type="button" class="social-btn ig" id="btnIg" title="Share on Instagram">IG</button>
         <button type="button" class="social-btn fb" id="btnFb" title="Share on Facebook">f</button>
         <button type="button" class="social-btn wa" id="btnWa" title="Share on WhatsApp">W</button>
+      </div>
+
+      <div class="dl-bar">
+        <button type="button" id="downloadBtn" class="dl-link">↙ download your avatar</button>
       </div>
 
       <div id="toast" class="toast"></div>
